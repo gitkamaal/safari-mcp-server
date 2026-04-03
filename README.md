@@ -1,217 +1,142 @@
-# Safari MCP Server
+# Safari MCP Server (Enhanced)
 
-A Model Context Protocol (MCP) server that provides AI assistants with Safari browser automation and developer tools access. This server enables LLMs to interact with Safari, access console logs, monitor network activity, and perform browser automation tasks.
+A comprehensive Model Context Protocol (MCP) server for Safari browser automation via Selenium WebDriver. This enhanced fork adds element interaction, form handling, tab management, and content reading tools on top of the original dev-tools-focused server.
 
-<a href="https://glama.ai/mcp/servers/@lxman/safari-mcp-server">
-  <img width="380" height="200" src="https://glama.ai/mcp/servers/@lxman/safari-mcp-server/badge" alt="Safari Server MCP server" />
-</a>
+> **macOS only** — requires Safari and `safaridriver`.
 
-## Features
+## Quick Start
 
-- 🚀 **Safari Browser Automation**: Start, control, and manage Safari sessions
-- 🔍 **Developer Tools Access**: Get console logs, network logs, and performance metrics
-- 📸 **Screenshots**: Capture page screenshots for visual analysis
-- 🕵️ **Element Inspection**: Inspect DOM elements and their properties
-- ⚡ **JavaScript Execution**: Run custom JavaScript in the browser context
-- 📊 **Performance Monitoring**: Access timing metrics and performance data
-- 🔧 **Multiple Sessions**: Manage multiple Safari automation sessions
-
-## Prerequisites
-
-### System Requirements
-- **macOS only** (Safari and SafariDriver are only available on macOS)
-- **Node.js 18+**
-- **Safari 10+** (comes with built-in WebDriver support)
-
-### Safari Setup
-Before using this MCP server, you need to enable Safari's automation features:
-
-1. **Enable Developer Menu**:
-   - Open Safari → Preferences → Advanced
-   - Check "Show Develop menu in menu bar"
-
-2. **Enable Remote Automation**:
-   - In Safari's menu bar: Develop → Allow Remote Automation
-
-3. **Authorize SafariDriver**:
-   ```bash
-   sudo safaridriver --enable
-   ```
-   Enter your admin password when prompted.
-
-## Installation
-
-1. **Clone or navigate to the project directory**:
-   ```bash
-   cd C:\Users\<USERNAME>\RiderProjects\AIPacketAnalyzer\safari-mcp-server
-   ```
-
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-
-3. **Build the project**:
-   ```bash
-   npm run build
-   ```
-
-## Usage
-
-### Running the Server
 ```bash
+# Prerequisites: enable Safari's remote automation
+safaridriver --enable
+
+# Install & build
+npm install
+npm run build
+
+# Run
 npm start
 ```
 
-The server will start and listen for MCP protocol messages on stdio.
+### Claude Desktop Configuration
 
-### Development Mode
-```bash
-npm run dev
-```
-
-### Available Tools
-
-#### Session Management
-- `safari_start_session` - Start a new Safari automation session
-- `safari_close_session` - Close a Safari session
-- `safari_list_sessions` - List all active sessions
-
-#### Navigation & Page Info
-- `safari_navigate` - Navigate to a URL
-- `safari_get_page_info` - Get current page URL and title
-
-#### Developer Tools Access
-- `safari_get_console_logs` - Get browser console logs
-- `safari_get_network_logs` - Get network activity logs
-- `safari_get_performance_metrics` - Get page performance metrics
-
-#### Browser Interaction
-- `safari_execute_script` - Execute JavaScript in the browser
-- `safari_take_screenshot` - Capture page screenshots
-- `safari_inspect_element` - Inspect DOM elements
-
-### Example Usage with Claude Desktop
-
-Add this configuration to your Claude Desktop config file:
-
-**macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+Add to your `claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
-    "safari-devtools": {
+    "safari": {
       "command": "node",
-      "args": ["C:/Users/<USERNAME>/RiderProjects/AIPacketAnalyzer/safari-mcp-server/build/index.js"]
+      "args": ["/path/to/safari-mcp-server/build/index.js"]
     }
   }
 }
 ```
 
-### Example Commands
+---
 
-Once connected to an MCP client like Claude Desktop, you can use commands like:
+## Tools Reference
 
-```
-Start a Safari session with ID "main" and navigate to Google:
-- Start session: safari_start_session with sessionId "main"
-- Navigate: safari_navigate to "https://www.google.com"
-- Take screenshot: safari_take_screenshot
-- Get console logs: safari_get_console_logs
-```
+Every tool requires a `sessionId` string (create one with `safari_start_session`). Optional `timeout` parameters default to **10 000 ms**.
 
-## Configuration Options
+### Session Management
 
-When starting a session, you can specify options:
+| Tool | Description |
+|------|-------------|
+| `safari_start_session` | Start a new Safari session. Options: `enableInspection`, `enableProfiling`, `usesTechnologyPreview`. |
+| `safari_close_session` | Close a session and quit the browser. |
+| `safari_list_sessions` | List all active session IDs. |
 
-```json
-{
-  "sessionId": "my-session",
-  "options": {
-    "enableInspection": true,     // Enable Web Inspector
-    "enableProfiling": true,      // Enable timeline profiling
-    "usesTechnologyPreview": false // Use Safari Technology Preview
-  }
-}
-```
+### Navigation
 
-## Limitations
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `safari_navigate` | `url` | Navigate to a URL. |
+| `safari_go_back` | | Go back in history. |
+| `safari_go_forward` | | Go forward in history. |
+| `safari_refresh` | | Reload the current page. |
+| `safari_get_page_info` | | Get the current URL and page title. |
+| `safari_set_window_size` | `width`, `height` | Resize the browser window. |
+| `safari_get_cookies` | | Get all cookies for the current domain. |
+| `safari_set_cookie` | `name`, `value`, `domain?`, `path?`, `secure?`, `httpOnly?`, `expiry?` | Set a cookie. |
 
-1. **Single Session Limit**: Safari only allows one WebDriver session at a time
-2. **macOS Only**: This server only works on macOS systems
-3. **Safari-Specific**: Unlike Chrome DevTools Protocol, Safari has limited debugging API access
-4. **Network Logs**: Network logging depends on Safari's performance logs and may have limitations
+### Element Interaction
+
+All element tools accept a `selector` (CSS) and an optional `timeout`.
+
+| Tool | Extra Parameters | Description |
+|------|-----------------|-------------|
+| `safari_click` | | Click an element. Waits for it, scrolls into view, and retries on stale references. |
+| `safari_type` | `text`, `clearFirst?` | Type text into an input. Clears existing value by default. |
+| `safari_select` | `value`, `by?` (`value` \| `text` \| `index`) | Select an option from a `<select>` dropdown. |
+| `safari_hover` | | Hover over an element (triggers CSS `:hover` and JS `mouseenter`). |
+| `safari_scroll` | `x?`, `y?`, `selector?` | Scroll by pixel offset, or scroll to an element if `selector` is provided. |
+| `safari_wait_for_element` | `state?` (`present` \| `visible` \| `clickable` \| `hidden`) | Wait for an element to reach a desired state. Returns `true`/`false`. |
+
+### Form Handling
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `safari_fill_form` | `fields[]` (each: `selector`, `value`, `type?`) | Fill multiple fields at once. Auto-detects `<select>`, checkbox, radio, and text inputs. |
+| `safari_submit_form` | `selector` | Submit a form (clicks submit button, falls back to `form.submit()`). |
+| `safari_get_form_values` | `selector` | Read current values of every named field in a form. |
+
+### Tab Management
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `safari_new_tab` | `url?` | Open a new tab, optionally loading a URL. Returns the new tab's index and handle. |
+| `safari_switch_tab` | `tabIndex` | Switch to a tab by zero-based index. |
+| `safari_list_tabs` | | List all tabs with index, title, URL, and active flag. |
+| `safari_close_tab` | `tabIndex?` | Close a tab (defaults to current). Cannot close the last tab. |
+
+### Content Reading
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `safari_get_text` | `selector` | Get the visible text of an element. |
+| `safari_get_html` | `selector`, `outer?` | Get `outerHTML` (default) or `innerHTML` of an element. |
+| `safari_get_attribute` | `selector`, `attribute` | Read a specific attribute value. |
+| `safari_get_page_text` | | Get the full visible text of the entire page (`<body>`). |
+| `safari_find_elements` | `selector`, `limit?` | Find all matching elements; returns tag name, text (first 200 chars), and attributes. Default limit: 100. |
+
+### Dev Tools & Inspection
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `safari_execute_script` | `script`, `args?` | Execute arbitrary JavaScript in the page context. |
+| `safari_take_screenshot` | | Capture a PNG screenshot (returned as base64). |
+| `safari_inspect_element` | `selector` | Inspect an element: tag, text, all attributes, bounding rect. |
+| `safari_get_console_logs` | `logLevel?` (`ALL` \| `DEBUG` \| `INFO` \| `WARNING` \| `SEVERE`) | Retrieve captured console logs. |
+| `safari_get_network_logs` | | Retrieve captured network/resource logs. |
+| `safari_clear_console_logs` | | Clear the console log buffer. |
+| `safari_clear_network_logs` | | Clear the network log buffer. |
+| `safari_get_performance_metrics` | | Navigation timing and paint metrics. |
+
+---
+
+## Error Handling
+
+All element-interaction tools use **robust error handling**:
+
+- **Explicit waits** — every tool waits up to `timeout` ms (default 10 s) for elements to appear.
+- **Scroll into view** — elements are scrolled to the center of the viewport before interaction.
+- **Stale element retry** — if a DOM reference becomes stale (e.g., after a re-render), the tool retries up to 2 times.
+- **Clear error messages** — failures include the CSS selector and the underlying error so you can diagnose quickly.
 
 ## Development
 
-### Project Structure
-```
-safari-mcp-server/
-├── src/
-│   ├── index.ts                 # Main entry point
-│   ├── safari-mcp-server.ts    # MCP server implementation
-│   ├── safari-driver.ts        # Safari WebDriver manager
-│   └── types.ts                # TypeScript type definitions
-├── build/                      # Compiled JavaScript
-├── package.json
-├── tsconfig.json
-└── README.md
-```
-
-### Building
 ```bash
-npm run build
+npm run dev       # build + run
+npm run watch     # watch mode
+npm run inspect   # run with MCP inspector
+npm test          # build + run basic tests
 ```
-
-### Watching for Changes
-```bash
-npm run watch
-```
-
-### Cleaning Build
-```bash
-npm run clean
-```
-
-## Troubleshooting
-
-### Common Issues
-
-1. **"Session not found" errors**:
-   - Make sure you've started a session before using other commands
-   - Check that Safari didn't crash or close unexpectedly
-
-2. **"Remote Automation not enabled"**:
-   - Verify Safari's Developer menu is enabled
-   - Check that "Allow Remote Automation" is enabled in the Develop menu
-
-3. **Permission errors**:
-   - Run `sudo safaridriver --enable` and enter your password
-   - Make sure Terminal has the necessary permissions
-
-4. **Safari not responding**:
-   - Only one Safari automation session can be active at a time
-   - Close any existing automation sessions before starting new ones
-
-### Debug Mode
-
-To see detailed logging, you can modify the server to include more verbose output or check Safari's Web Inspector while automation is running.
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
 
 ## License
 
-MIT License - see LICENSE file for details.
+MIT — see [LICENSE](LICENSE).
 
-## Related Projects
+## Credits
 
-- [Model Context Protocol](https://modelcontextprotocol.io/)
-- [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [Selenium WebDriver](https://selenium-webdriver.readthedocs.io/)
-- [Safari WebDriver Documentation](https://developer.apple.com/documentation/webkit/testing-with-webdriver-in-safari)
+Original server by [lxman](https://github.com/lxman/safari-mcp-server). Enhanced with interaction, form, tab, and content-reading tools.
